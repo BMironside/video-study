@@ -3,8 +3,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, LANG_NAMES, type NoteGrammar, type NoteVocab } from '../api'
 import { Say } from '../Card'
+import TextSize from '../TextSize'
+import { useScale } from '../fontScale'
 
 export default function Notebook() {
+  const scale = useScale()
   const [tab, setTab] = useState<'vocab' | 'grammar'>('vocab')
   const [lang, setLang] = useState('')
   const [onlyRepeat, setOnlyRepeat] = useState(false)
@@ -27,6 +30,7 @@ export default function Notebook() {
     <div className="page">
       <div className="bar">
         <h2>단어·문법 노트</h2>
+        <TextSize />
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'vocab'} className={tab === 'vocab' ? 'p' : ''} onClick={() => setTab('vocab')}>📘 단어 {data ? `(${vocab.length})` : ''}</button>
           <button role="tab" aria-selected={tab === 'grammar'} className={tab === 'grammar' ? 'p' : ''} onClick={() => setTab('grammar')}>📐 문법 {data ? `(${grammar.length})` : ''}</button>
@@ -37,7 +41,7 @@ export default function Notebook() {
         </select></label>
         <label className="chk"><input type="checkbox" checked={onlyRepeat} onChange={e => setOnlyRepeat(e.target.checked)} /> 두 번 이상 나온 것만</label>
       </div>
-      <div className="list">
+      <div className="list" style={{ zoom: scale }}>
         {error && <p className="error" role="alert">{error}</p>}
         {!data && !error && <p className="empty">불러오는 중…</p>}
         {data && tab === 'vocab' && !vocab.length && <p className="empty">아직 모인 단어가 없어요.</p>}

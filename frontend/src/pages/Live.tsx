@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { api, type Explanation } from '../api'
 import Card from '../Card'
 import { playClips, sayText, setRate, usePlaying, useRate } from '../audio'
+import TextSize from '../TextSize'
+import { useScale } from '../fontScale'
 
 const MIME = 'audio/webm;codecs=opus'
 const THR = 0.012, END_SILENCE = 650, MIN_SPEECH = 400, MAX_LEN = 12000
@@ -27,6 +29,7 @@ export default function Live() {
   const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'auto')
   const [pipWin, setPipWin] = useState<Window | null>(null)
   const rate = useRate()
+  const scale = useScale()
   const playing = usePlaying()
 
   const langRef = useRef(lang)
@@ -96,8 +99,11 @@ export default function Live() {
 
   async function start() {
     const e = eng.current
+    // in the small window, ask that window's browser API (the click happened there)
+    const inPip = !!pipWin && !pipWin.closed
+    const md = inPip ? pipWin!.navigator.mediaDevices : navigator.mediaDevices
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, selfBrowserSurface: 'exclude' } as DisplayMediaStreamOptions)
+      const stream = await md.getDisplayMedia({ video: true, audio: true, selfBrowserSurface: 'exclude' } as DisplayMediaStreamOptions)
       e.stream = stream
       if (!stream.getAudioTracks().length) { stopShare(); setStatus({ t: '오디오 없음: "탭 오디오도 공유"를 켜 주세요' }); return }
       e.ac = new AudioContext()
@@ -110,7 +116,7 @@ export default function Live() {
       setSharing(true)
       setStatus({ t: '듣는 중', on: true })
     } catch {
-      setStatus({ t: '공유 취소됨' })
+      setStatus({ t: inPip ? '공유 취소됨 · 작은 창에서 안 되면 원래 화면에서 시작해 주세요' : '공유 취소됨' })
     }
   }
   function stopShare() {
@@ -172,16 +178,19 @@ export default function Live() {
   const panel = (
     <div className="panel">
       <div className="bar">
+        {!sharing ? <button className="p" onClick={start}>탭 공유 시작</button> : <button onClick={stopShare}>중지</button>}
+        <div className="vu" title="소리 크기"><i ref={vuRef} /></div>
         <label>언어 <select value={lang} onChange={e => setLang(e.target.value)}>{LANGS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
         <span className={'pill' + (status.on ? ' on' : '')} role="status">{status.t}</span>
         <label>속도 <select value={rate} onChange={e => setRate(Number(e.target.value))}>
           {[0.6, 0.8, 1].map(r => <option key={r} value={r}>{r}×</option>)}
         </select></label>
+        <TextSize />
         <span className="sp" />
         <button className="p" disabled={!marked.length} onClick={ask}>{marked.length ? `해석 요청 (${marked.length}줄)` : '해석 요청'}</button>
         <button onClick={clearMarks} disabled={!marked.length}>선택 지우기</button>
       </div>
-      <main ref={mainRef} onScroll={onScroll} className="lines">
+      <main ref={mainRef} onScroll={onScroll} className="lines" style={{ zoom: scale }}>
         {!lines.length && (
           <p className="empty">
             "탭 공유 시작"을 누르고 공유 창에서 영상이 나오는 탭을 고른 뒤 <b>"탭 오디오도 공유"</b>를 켜 주세요. 말이 끊길 때마다 받아쓴 문장이 여기에 쌓여요.
@@ -222,9 +231,10 @@ export default function Live() {
   return (
     <div className="live">
       <div className="bar host">
-        {!sharing ? <button className="p" onClick={start}>탭 공유 시작</button> : <button onClick={stopShare}>중지</button>}
-        <div className="vu" title="소리 크기"><i ref={vuRef} /></div>
-        <button onClick={openPip} title="받아쓰기 창을 영상 위에 작게 띄워요 (크롬·엣지)">{pipWin ? '🪟 작은 창 열림' : '🪟 작은 창'}</button>
+        {pipWin
+          ? <button onClick={() => pipWin.close()}>🪟 작은 창 닫기</button>
+          : <button onClick={openPip} title="모든 기능을 영상 위의 작은 창으로 옮겨요 (크롬·엣지)">🪟 작은 창으로 보기</button>}
+        <span className="empty">작은 창에서 탭 공유, 해석 요청, 듣기를 모두 할 수 있어요.</span>
       </div>
       {pipWin ? (
         <>

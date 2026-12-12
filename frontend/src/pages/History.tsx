@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, LANG_NAMES, type Explanation, type HistoryItem } from '../api'
 import Card from '../Card'
+import TextSize from '../TextSize'
+import { useScale } from '../fontScale'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })
 const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })
 
 export default function History() {
+  const scale = useScale()
   const [params, setParams] = useSearchParams()
   const [lang, setLang] = useState('')
   const [q, setQ] = useState('')
@@ -61,13 +64,14 @@ export default function History() {
     <div className="page">
       <div className="bar">
         <h2>학습 기록</h2>
+        <TextSize />
         <label>언어 <select value={lang} onChange={e => setLang(e.target.value)}>
           <option value="">전체</option>
           {Object.entries(LANG_NAMES).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
         </select></label>
         <input type="search" placeholder="검색 (원문, 번역, 단어)" value={q} onChange={e => setQ(e.target.value)} aria-label="학습 기록 검색" />
       </div>
-      <div className="list">
+      <div className="list" style={{ zoom: scale }}>
         {error && <p className="error" role="alert">{error}</p>}
         {!loading && !items.length && !error && <p className="empty">{q || lang ? '찾는 기록이 없어요.' : '아직 기록이 없어요. 받아쓰기 화면에서 해석을 요청하면 여기에 쌓여요.'}</p>}
         {items.map(it => {
