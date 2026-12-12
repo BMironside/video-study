@@ -201,6 +201,22 @@ def me(user: User = auth.CurrentUser):
     return user_out(user)
 
 
+class NameIn(BaseModel):
+    name: str
+
+
+@app.patch("/api/auth/me")
+def rename(body: NameIn, user: User = auth.CurrentUser):
+    name = body.name.strip()
+    if not 1 <= len(name) <= 50:
+        raise HTTPException(400, "이름을 입력해 주세요 (50자까지)")
+    with SessionLocal() as db:
+        u = db.get(User, user.id)
+        u.name = name
+        db.commit()
+        return user_out(u)
+
+
 # ---------- transcription ----------
 @app.post("/api/transcribe")
 async def transcribe(audio: UploadFile = File(...), lang: str = Form("auto"), prev: str = Form(""), user: User = auth.CurrentUser):

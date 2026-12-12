@@ -31,6 +31,7 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 
 export const api = {
   me: () => req<User>('/auth/me'),
+  rename: (name: string) => req<User>('/auth/me', { ...json({ name }), method: 'PATCH' }),
   login: (username: string, password: string) => req<User>('/auth/login', json({ username, password })),
   logout: () => req('/auth/logout', { method: 'POST' }),
   signup: (email: string, name: string, password: string) => req<{ ok: true }>('/auth/signup', json({ email, name, password })),

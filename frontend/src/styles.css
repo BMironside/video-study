@@ -19,7 +19,10 @@ a{color:var(--sky)}
 nav.top{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:8px 18px;background:#110f16;border-bottom:1px solid var(--line)}
 nav.top a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px}
 nav.top a.active{color:var(--ink);background:#2a2635}
-nav.top .who{color:var(--muted);font-size:14px}
+nav.top .who{color:var(--muted);font-size:14px;background:transparent;border-color:transparent;min-height:34px;padding:0 8px}
+nav.top .who:hover{color:var(--ink);border-color:#433d52}
+nav.top .rename{display:flex;gap:6px;align-items:center}
+nav.top .rename input{min-height:34px;font-size:14px;width:12em}
 nav.top button{min-height:34px;font-size:14px}
 
 /* toolbars */
