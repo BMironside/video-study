@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://RAILWAY-BACKEND-URL/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://video-study-production.up.railway.app/api/:path*" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }

@@ -27,7 +27,7 @@ init_db()
 
 @app.get("/health")
 def health():
-    return {"ok": True}
+    return {"ok": True, "db": config.DATABASE_URL.split(":", 1)[0].split("+")[0]}  # "sqlite" or "postgresql", never the URL itself
 
 
 # ---------- auth ----------
