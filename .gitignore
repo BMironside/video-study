@@ -1,0 +1,13 @@
+# secrets and local data: never commit
+.env
+*.env.local
+dev-credentials.txt
+*.db
+# environments and builds
+.venv/
+__pycache__/
+node_modules/
+dist/
+.vercel/
+.DS_Store
+*.tsbuildinfo

@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react'
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { api, type User } from './api'
+import Live from './pages/Live'
+import History from './pages/History'
+import Notebook from './pages/Notebook'
+import { Forgot, Login, Reset, Signup, Verify } from './pages/Auth'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Root />
+    </BrowserRouter>
+  )
+}
+
+function Root() {
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const path = useLocation().pathname
+  useEffect(() => {
+    api.me().then(setUser, () => setUser(null))
+    const out = () => setUser(null)
+    window.addEventListener('vs-logged-out', out)
+    return () => window.removeEventListener('vs-logged-out', out)
+  }, [])
+
+  // links from the mails work whether or not someone is logged in
+  if (path === '/verify') return <Verify onLogin={setUser} />
+  if (path === '/reset') return <Reset onLogin={setUser} />
+  if (user === undefined) return <p className="empty pad">불러오는 중…</p>
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot" element={<Forgot />} />
+        <Route path="*" element={<Login onLogin={setUser} />} />
+      </Routes>
+    )
+  }
+  return (
+    <>
+      <nav className="top">
+        <strong>영상 외국어</strong>
+        <NavLink to="/" end>받아쓰기</NavLink>
+        <NavLink to="/history">학습 기록</NavLink>
+        <NavLink to="/notebook">단어·문법 노트</NavLink>
+        <span className="sp" />
+        <span className="who">{user.name}</span>
+        <button onClick={async () => { await api.logout().catch(() => {}); setUser(null) }}>로그아웃</button>
+      </nav>
+      <Pages />
+    </>
+  )
+}
+
+// the live screen stays mounted (hidden) on other pages, so tab sharing and its lines survive navigation
+function Pages() {
+  const onLive = useLocation().pathname === '/'
+  return (
+    <>
+      <div className="fill" hidden={!onLive}><Live /></div>
+      <Routes>
+        <Route path="/" element={null} />
+        <Route path="/history" element={<History />} />
+        <Route path="/notebook" element={<Notebook />} />
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+    </>
+  )
+}
