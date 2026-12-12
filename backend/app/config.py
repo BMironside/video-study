@@ -41,6 +41,9 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 MAIL_FROM = os.getenv("MAIL_FROM", "") or SMTP_USER
+# Brevo HTTPS API (used instead of SMTP when set; Railway blocks outbound SMTP on some plans).
+# MAIL_FROM must be a sender address verified in Brevo.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 # Optional: comma-separated emails allowed to sign up; empty = anyone with the link
 ALLOWED_EMAILS = {e.strip().lower() for e in os.getenv("ALLOWED_EMAILS", "").split(",") if e.strip()}
 VERIFY_HOURS = 24

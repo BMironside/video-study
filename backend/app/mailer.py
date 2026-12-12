@@ -1,5 +1,12 @@
-"""Send sign-up confirmation and password-reset mails over SMTP (SSL on 465, STARTTLS otherwise)."""
+"""Send sign-up confirmation and password-reset mails.
+
+Brevo HTTPS API when BREVO_API_KEY is set (works where SMTP ports are blocked, e.g. Railway),
+otherwise SMTP (SSL on 465, STARTTLS otherwise). Without either, links go to the server log.
+"""
 import html
+import json
+import urllib.error
+import urllib.request
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -8,12 +15,29 @@ from email.utils import formataddr
 from . import config
 
 
+SENDER_NAME = "영상으로 외국어 공부"
+
+
+def _send_brevo(to: str, subject: str, text: str, html_body: str) -> None:
+    body = {"sender": {"name": SENDER_NAME, "email": config.MAIL_FROM}, "to": [{"email": to}],
+            "subject": subject, "htmlContent": html_body, "textContent": text}
+    r = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(body).encode(), method="POST",
+                               headers={"api-key": config.BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            resp.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Brevo {e.code}: {e.read().decode(errors='replace')[:300]}")
+
+
 def _send(to: str, subject: str, text: str, html_body: str) -> None:
+    if config.BREVO_API_KEY:
+        return _send_brevo(to, subject, text, html_body)
     if not config.SMTP_HOST:
         print(f"[mail not configured] to={to} subject={subject}\n{text}", flush=True)
         return
     m = EmailMessage()
-    m["From"] = formataddr(("영상으로 외국어 공부", config.MAIL_FROM))
+    m["From"] = formataddr((SENDER_NAME, config.MAIL_FROM))
     m["To"] = to
     m["Subject"] = subject
     m.set_content(text)
