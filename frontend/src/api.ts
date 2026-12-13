@@ -46,9 +46,9 @@ export const api = {
     f.append('prev', prev)
     return req<{ text: string }>('/transcribe', { method: 'POST', body: f })
   },
-  explain: (context: string[], lines: { id: number; text: string }[], clips: Blob[]) => {
+  explain: (context: string[], lines: { id: number; text: string }[], clips: Blob[], levels: Record<string, string> = {}) => {
     const f = new FormData()
-    f.append('payload', JSON.stringify({ context, lines }))
+    f.append('payload', JSON.stringify({ context, lines, levels }))
     clips.forEach((c, i) => f.append('clips', c, `${i}.webm`))
     return req<Explanation>('/explain', { method: 'POST', body: f })
   },

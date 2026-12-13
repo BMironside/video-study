@@ -263,6 +263,8 @@ async def explain(payload: str = Form(...), clips: list[UploadFile] = File(defau
         p = json.loads(payload)
         lines = [{"id": l.get("id"), "text": str(l.get("text", ""))[:2000]} for l in p.get("lines", [])][:40]
         context = [str(c)[:1000] for c in p.get("context", [])][:3]
+        levels = {str(k)[:8]: str(v)[:8] for k, v in (p.get("levels") or {}).items() if v}
+        levels = {k: v for k, v in levels.items() if v in ai.LEVELS.get(k, ())}
     except Exception:
         raise HTTPException(400, "요청 형식이 맞지 않아요")
     if not lines:
@@ -275,7 +277,7 @@ async def explain(payload: str = Form(...), clips: list[UploadFile] = File(defau
                 audio.append((c.content_type or "audio/webm", b))
     try:
         from starlette.concurrency import run_in_threadpool
-        d = await run_in_threadpool(ai.explain, context, lines)
+        d = await run_in_threadpool(ai.explain, context, lines, levels)
     except Exception as e:
         raise HTTPException(502, f"해석 실패: {str(e)[:200]}")
 

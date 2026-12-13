@@ -105,7 +105,9 @@ nav.top button{min-height:34px;font-size:14px}
 .login input{min-height:44px;font-size:16px}
 
 /* small window (Document Picture-in-Picture) */
-body.pip{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+body.pip{display:flex;flex-direction:column;height:100vh;margin:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body.pip .panel{flex:1;min-height:0}
+body.pip .bar{flex:none}
 body.pip .bar{padding:8px 10px;gap:8px}
 body.pip .bar button,body.pip .bar select{min-height:36px;font-size:14px;padding:0 10px}
 body.pip .lines{padding:10px 10px 30px}
@@ -123,3 +125,27 @@ body.pip .note .o{font-size:18px}
 .tsize button{min-height:34px;padding:0 9px;font-size:13px}
 .tsize .tval{font-size:12px;color:var(--muted);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 .bar.host .empty{font-size:14px}
+
+/* guide */
+.guide{max-width:880px;margin:0 auto;line-height:1.75}
+.guide h1{font-size:26px;margin:8px 0 10px}
+.guide .lead{font-size:17px}
+.guide .need{color:var(--soft);background:#1c1924;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.guide section{margin:26px 0;padding-top:4px}
+.guide h2{font-size:19px;display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.guide .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#1a1620;font-size:15px;font-weight:800}
+.guide ol,.guide ul{padding-left:1.4em}
+.guide li{margin:4px 0}
+.guide .tip{color:#9ff0bf}
+.guide .quick{margin:18px 0 8px;padding:14px 18px;border:1px solid var(--acc);border-radius:12px;background:#1f1a2b}
+.guide .quick h2{margin:0 0 4px}
+.guide .quick ol{margin:0}
+.guide .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.guide .opt{background:var(--note);border:1px solid var(--noteb);border-radius:12px;padding:12px 16px}
+.guide .opt h3{margin:2px 0 6px;font-size:16px;color:var(--sky)}
+.guide .opt p{margin:6px 0}
+.guide .small{font-size:14px;color:var(--soft)}
+.guide .keys{list-style:none;padding:0}
+.guide .faq dt{font-weight:700;margin-top:12px}
+.guide .faq dd{margin:2px 0 0;color:var(--soft)}
+.guide .back{margin:30px 0 10px}

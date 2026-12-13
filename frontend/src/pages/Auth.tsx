@@ -66,6 +66,7 @@ export function Login({ onLogin }: OnLogin) {
       </form>
       {unverified && <ResendButton email={email} />}
       <p className="links"><Link to="/signup">회원가입</Link><Link to="/forgot">비밀번호를 잊었어요</Link></p>
+      <p className="links"><Link to="/guide">처음이세요? 사용법 보기</Link></p>
     </Shell>
   )
 }

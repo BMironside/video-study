@@ -5,6 +5,7 @@ import Live from './pages/Live'
 import History from './pages/History'
 import Notebook from './pages/Notebook'
 import { Forgot, Login, Reset, Signup, Verify } from './pages/Auth'
+import Guide from './pages/Guide'
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ function Root() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/guide" element={<Guide loggedIn={false} />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot" element={<Forgot />} />
         <Route path="*" element={<Login onLogin={setUser} />} />
@@ -44,6 +46,7 @@ function Root() {
         <NavLink to="/" end>받아쓰기</NavLink>
         <NavLink to="/history">학습 기록</NavLink>
         <NavLink to="/notebook">단어·문법 노트</NavLink>
+        <NavLink to="/guide">사용법</NavLink>
         <span className="sp" />
         <NameButton user={user} onChange={setUser} />
         <button onClick={async () => { await api.logout().catch(() => {}); setUser(null) }}>로그아웃</button>
@@ -85,6 +88,7 @@ function Pages() {
         <Route path="/" element={null} />
         <Route path="/history" element={<History />} />
         <Route path="/notebook" element={<Notebook />} />
+        <Route path="/guide" element={<Guide loggedIn />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </>

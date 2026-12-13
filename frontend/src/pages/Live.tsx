@@ -2,6 +2,7 @@
 // "🪟 작은 창" moves the panel into an always-on-top Document Picture-in-Picture window (Chrome/Edge 116+).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { api, type Explanation } from '../api'
 import Card from '../Card'
 import { playClips, sayText, setRate, usePlaying, useRate } from '../audio'
@@ -12,6 +13,14 @@ const MIME = 'audio/webm;codecs=opus'
 const THR = 0.012, END_SILENCE = 650, MIN_SPEECH = 400, MAX_LEN = 12000
 const JUNK = /^(ご視聴ありがとうございました。?|ありがとうございました。?|Thank you\.?|Thanks for watching!?|字幕.*|请不吝点赞.*|\[.*\]|\(.*\)|♪+|\.+)$/i
 const LANGS: [string, string][] = [['auto', '자동 감지'], ['ja', '일본어'], ['zh', '중국어'], ['en', '영어'], ['it', '이탈리아어'], ['es', '스페인어'], ['fr', '프랑스어'], ['de', '독일어'], ['ko', '한국어']]
+// learner level per language, sent with each explain request so the AI skips what the learner already knows
+const CEFR: [string, string][] = [['A1', 'A1 입문'], ['A2', 'A2 초급'], ['B1', 'B1 중급'], ['B2', 'B2 중상급'], ['C1', 'C1 고급'], ['C2', 'C2 원어민급']]
+const LEVELS: Record<string, [string, string][]> = {
+  zh: [['HSK1', 'HSK1 입문'], ['HSK2', 'HSK2 초급'], ['HSK3', 'HSK3 초중급'], ['HSK4', 'HSK4 중급'], ['HSK5', 'HSK5 중상급'], ['HSK6', 'HSK6 고급']],
+  ja: [['N5', 'N5 입문'], ['N4', 'N4 초급'], ['N3', 'N3 중급'], ['N2', 'N2 중상급'], ['N1', 'N1 고급']],
+  en: CEFR, it: CEFR, es: CEFR, fr: CEFR, de: CEFR,
+}
+const loadLevels = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem('vs-levels') || '{}') } catch { return {} } }
 
 type Line = { id: number; at: string; text: string; state: 'wait' | 'ok' | 'err'; marked: boolean }
 type Note = { req: number; afterId: number; lineIds: number[]; state: 'wait' | 'done' | 'err'; error?: string; ex?: Explanation }
@@ -33,6 +42,8 @@ export default function Live() {
   const playing = usePlaying()
 
   const langRef = useRef(lang)
+  const [levels, setLevels] = useState(loadLevels)
+  useEffect(() => { localStorage.setItem('vs-levels', JSON.stringify(levels)) }, [levels])
   const prevText = useRef('')
   const clips = useRef(new Map<number, Blob>()) // line id -> recorded audio (memory only)
   const eng = useRef<{ stream?: MediaStream; ac?: AudioContext; an?: AnalyserNode; rec?: Rec; iv?: number; seq: number; pending: number }>({ seq: 0, pending: 0 })
@@ -153,7 +164,7 @@ export default function Live() {
     clearMarks()
     const blobs = ids.map(id => clips.current.get(id)).filter((b): b is Blob => !!b)
     try {
-      const ex = await api.explain(context, sel.map(l => ({ id: l.id, text: l.text })), blobs)
+      const ex = await api.explain(context, sel.map(l => ({ id: l.id, text: l.text })), blobs, lang === 'auto' ? levels : (levels[lang] ? { [lang]: levels[lang] } : {}))
       setNotes(ns => ns.map(n => (n.req === req ? { ...n, state: 'done', ex } : n)))
     } catch (err) {
       setNotes(ns => ns.map(n => (n.req === req ? { ...n, state: 'err', error: (err as Error).message } : n)))
@@ -167,7 +178,11 @@ export default function Live() {
     const w = await dpip.requestWindow({ width: 480, height: 680 })
     w.document.title = '받아쓰기'
     w.document.documentElement.lang = 'ko'
-    document.querySelectorAll('style, link[rel="stylesheet"]').forEach(s => w.document.head.appendChild(s.cloneNode(true)))
+    // copy the CSS rules themselves: a <link href="/assets/…"> does not resolve inside the PiP document
+    const css = [...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n') } catch { return '' } }).join('\n')
+    const style = w.document.createElement('style')
+    style.textContent = css
+    w.document.head.appendChild(style)
     w.document.body.className = 'pip'
     w.addEventListener('pagehide', () => setPipWin(null))
     setPipWin(w)
@@ -181,6 +196,10 @@ export default function Live() {
         {!sharing ? <button className="p" onClick={start}>탭 공유 시작</button> : <button onClick={stopShare}>중지</button>}
         <div className="vu" title="소리 크기"><i ref={vuRef} /></div>
         <label>언어 <select value={lang} onChange={e => setLang(e.target.value)}>{LANGS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        {LEVELS[lang] && <label>수준 <select value={levels[lang] || ''} onChange={e => setLevels(m => ({ ...m, [lang]: e.target.value }))} title="이 수준에서 아는 내용은 빼고 설명해요">
+          <option value="">미정</option>
+          {LEVELS[lang].map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+        </select></label>}
         <span className={'pill' + (status.on ? ' on' : '')} role="status">{status.t}</span>
         <label>속도 <select value={rate} onChange={e => setRate(Number(e.target.value))}>
           {[0.6, 0.8, 1].map(r => <option key={r} value={r}>{r}×</option>)}
@@ -195,7 +214,8 @@ export default function Live() {
           <p className="empty">
             "탭 공유 시작"을 누르고 공유 창에서 영상이 나오는 탭을 고른 뒤 <b>"탭 오디오도 공유"</b>를 켜 주세요. 말이 끊길 때마다 받아쓴 문장이 여기에 쌓여요.
             해석받고 싶은 줄을 누르거나 ☆를 눌러 고른 뒤 <b>"해석 요청"</b>을 누르면 그 줄 아래에 AI 해석이 붙고, 학습 기록에 저장돼요.
-            <b> "🪟 작은 창"</b>을 누르면 이 화면이 영상 위에 작게 떠요.
+            <b> "🪟 작은 창으로 보기"</b>를 누르면 이 화면이 영상 위에 작게 떠요.
+            <br /><Link to="/guide">처음이면 사용법을 먼저 봐 주세요 →</Link>
           </p>
         )}
         {lines.map(l => (

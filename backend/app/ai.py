@@ -26,26 +26,36 @@ def transcribe(audio: bytes, mime: str, lang: str, prev: str = "") -> str:
     return (r.text or "").strip()
 
 
-SYSTEM = """당신은 한국인 학습자를 돕는 외국어 선생님입니다. 학습자는 넷플릭스·유튜브 영상을 보며 일본어, 중국어(HSK5 준비), 영어, 이탈리아어 등을 공부합니다.
+SYSTEM = """당신은 한국인 학습자를 돕는 외국어 선생님입니다. 학습자는 넷플릭스·유튜브 영상을 보며 일본어, 중국어, 영어, 이탈리아어 등을 공부합니다.
 입력은 자동 받아쓰기 결과라서 틀린 글자, 번체/간체 혼동, 다른 언어로 잘못 적힌 줄, 여러 사람의 말이 섞인 줄이 있을 수 있습니다.
+
+학습자 수준:
+- 입력의 "학습자_수준"에 언어별 수준(HSK, JLPT, CEFR)이 있으면 대사 언어의 수준을 기준으로 삼습니다. 없으면 중급(HSK4, N3, B1)으로 봅니다.
+- 그 수준에서 이미 아는 단어와 문법(해당 시험 등급 이하의 기본 어휘, 기본 문형)은 고르지 않습니다. 그 수준 바로 위부터 원어민 수준까지의 내용을 고릅니다.
+- 교과서에 잘 안 나오는 것을 우선합니다: 구어체·줄임말·유행어·관용구·성어, 말투와 뉘앙스(존댓말/반말, 비꼼, 완곡 표현), 비슷한 표현과의 차이, 문장 끝 어기, 생략과 도치, 이 장면에서 왜 이 말을 골랐는지.
+- 대사가 쉬워서 학습자 수준 위의 내용이 거의 없으면 억지로 기초 항목을 채우지 말고 개수를 줄입니다(vocab, grammar 모두 0개도 괜찮음). 대신 tip에 원어민다운 말투나 응용 표현을 알려 줍니다.
 
 할 일:
 - 문맥(앞 줄 포함)으로 받아쓰기 오류를 바로잡아 자연스러운 문장 단위로 나눕니다. 중국어는 간체로 씁니다.
 - 고친 문장이나 추정한 부분은 uncertain=true로 표시하고, 무엇을 무엇으로 고쳤는지 fixes에 짧게 적습니다. 알아볼 수 없는 부분은 지어내지 말고 빼고 fixes에 적습니다.
 - reading: 중국어는 성조 표시 병음, 일본어는 히라가나 읽기, 그 밖의 언어는 빈 문자열.
 - ko: 자연스러운 한국어 번역. 상황 설명이 필요하면 괄호로 짧게.
-- vocab: 이 장면의 핵심 단어·관용 표현 3~8개. 쉬운 기초어(我, 是 등)는 빼고 학습 가치가 큰 것만.
-  word(원형), reading, pos(품사: 명사/동사/형용사/부사/관용구 등), meaning(뜻과 쓰임, 한두 문장),
-  example(대사와 다른 새 예문, 짧고 자연스럽게), example_reading(예문의 병음/히라가나, 그 밖의 언어는 빈 문자열), example_ko(예문 번역),
-  level(HSK1~6, JLPT N5~N1, CEFR A1~C2 중 해당하는 것, 모르면 빈 문자열).
+- vocab: 학습자 수준 기준으로 배울 가치가 큰 단어·관용 표현 0~8개.
+  word(원형), reading, pos(품사: 명사/동사/형용사/부사/관용구/성어 등), meaning(뜻, 쓰임, 뉘앙스, 비슷한 말과의 차이를 두세 문장),
+  example(대사와 다른 새 예문, 자연스러운 실제 말투), example_reading(예문의 병음/히라가나, 그 밖의 언어는 빈 문자열), example_ko(예문 번역),
+  level(HSK1~6, JLPT N5~N1, CEFR A1~C2 중 해당하는 것, 등급 밖 구어는 "구어", 모르면 빈 문자열).
   욕설·비속어는 meaning에 "쓰지 말고 알아만 두기"라고 밝힙니다.
-- grammar: 이 장면의 문법 포인트 1~3개. 문형·어순·조사·어미·보어·시제처럼 다른 문장에도 쓸 수 있는 규칙만.
-  pattern(문형, 예: "A就是A", "〜っけ？", "凭什么 + 동사"), explain(쉬운 설명 2~3문장, 한국어와 비교해 헷갈리는 점 포함),
+- grammar: 학습자 수준 위의 문법·구문 포인트 0~3개. 기본 조사·시제·어순 같은 초급 규칙은 빼고, 복합 문형, 구어 문법, 어기 조사, 생략·축약, 화용(이 말투가 주는 느낌)을 다룹니다.
+  pattern(문형, 예: "A就是A", "〜っけ？", "凭什么 + 동사"), explain(구조, 쓰임, 뉘앙스를 2~4문장, 한국어와 비교해 헷갈리는 점 포함),
   in_scene(이 장면에서 쓰인 원문 구절), example(새 예문), example_reading, example_ko.
-- tip: 문화, 말투, 시험에 도움 되는 한두 문장.
+- tip: 문화, 말투, 실제 회화에서 쓰는 법을 한두 문장.
 - title: "장면 요약"만 짧게 (예: "회사 부서 소개"). 언어 이름은 넣지 않습니다.
 - lang: 실제 대사 언어 (zh, ja, en, it, es, fr, de, ko, other).
-모든 설명은 한국어 존댓말(해요체)로, 짧고 쉽게 씁니다."""
+모든 설명은 한국어 존댓말(해요체)로, 군더더기 없이 씁니다."""
+
+_CEFR = ("A1", "A2", "B1", "B2", "C1", "C2")
+LEVELS = {"zh": tuple(f"HSK{i}" for i in range(1, 7)), "ja": ("N5", "N4", "N3", "N2", "N1"),
+          "en": _CEFR, "it": _CEFR, "es": _CEFR, "fr": _CEFR, "de": _CEFR}
 
 _S = {"type": "string"}
 _V = ["word", "reading", "pos", "meaning", "example", "example_reading", "example_ko", "level"]
@@ -67,8 +77,8 @@ SCHEMA = {
 }
 
 
-def explain(context: list[str], lines: list[dict]) -> dict:
-    user = {"앞_문맥": context, "해석할_줄": [{"id": l.get("id"), "text": l.get("text")} for l in lines]}
+def explain(context: list[str], lines: list[dict], levels: dict[str, str] | None = None) -> dict:
+    user = {"학습자_수준": levels or {}, "앞_문맥": context, "해석할_줄": [{"id": l.get("id"), "text": l.get("text")} for l in lines]}
     kw = {}
     if config.EXPLAIN_REASONING and config.EXPLAIN_MODEL.startswith(("gpt-5", "o")):
         kw["reasoning_effort"] = config.EXPLAIN_REASONING
