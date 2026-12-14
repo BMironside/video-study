@@ -4,6 +4,10 @@
 html,body,#root{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Hiragino Sans","PingFang SC","Malgun Gothic",sans-serif}
 #root{display:flex;flex-direction:column}
+html.shell,html.shell body{overflow:hidden;height:100%}
+html.shell #root{height:100dvh;overflow:hidden}
+nav.top,.bar{flex:none}
+.lines,.list{overscroll-behavior:contain}
 button,select,input{font:inherit;font-size:15px;color:var(--ink);background:#2a2635;border:1px solid #433d52;border-radius:9px;min-height:40px;padding:0 14px}
 button,select{cursor:pointer}
 button.p{background:var(--acc);color:#1a1620;border-color:var(--acc);font-weight:700}

@@ -57,6 +57,7 @@ export default function Live() {
   const onScroll = () => { const m = mainRef.current; if (m) stick.current = m.scrollHeight - m.scrollTop - m.clientHeight < 120 }
   useLayoutEffect(() => { const m = mainRef.current; if (m && stick.current) m.scrollTop = m.scrollHeight }, [lines.length, notes.length, pipWin])
 
+  const lastOk = useRef({ text: '', at: 0 })
   const patchLine = (id: number, p: Partial<Line>) => setLines(ls => ls.map(l => (l.id === id ? { ...l, ...p } : l)))
 
   async function upload(blob: Blob, id: number) {
@@ -68,8 +69,13 @@ export default function Live() {
     try {
       const { text } = await api.transcribe(blob, langRef.current, prevText.current)
       const t = text.trim()
-      if (!t || JUNK.test(t)) { setLines(ls => ls.filter(l => l.id !== id)); clips.current.delete(id) }
-      else { patchLine(id, { text: t, state: 'ok' }); prevText.current = t }
+      const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+      // the same words again within 30 s is almost always the model echoing over music
+      const echo = !!t && norm(t) === norm(lastOk.current.text) && Date.now() - lastOk.current.at < 30000
+      if (!t || JUNK.test(t) || echo) {
+        setLines(ls => ls.filter(l => l.id !== id)); clips.current.delete(id)
+        if (echo) prevText.current = ''
+      } else { patchLine(id, { text: t, state: 'ok' }); prevText.current = t; lastOk.current = { text: t, at: Date.now() } }
     } catch (err) {
       patchLine(id, { text: '받아쓰기 실패: ' + (err as Error).message, state: 'err' })
     }

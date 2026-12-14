@@ -19,11 +19,22 @@ def transcribe(audio: bytes, mime: str, lang: str, prev: str = "") -> str:
     kw = {}
     if lang in LANGS:
         kw["language"] = lang
-    if prev:
-        kw["prompt"] = prev[-300:]  # previous line helps with names and context
-    r = client.audio.transcriptions.create(model=config.TRANSCRIBE_MODEL, file=(f"a.{ext}", io.BytesIO(audio), mime),
-                                           response_format="json", **kw)
-    return (r.text or "").strip()
+    def run(prompt: str) -> str:
+        extra = {"prompt": prompt} if prompt else {}
+        r = client.audio.transcriptions.create(model=config.TRANSCRIBE_MODEL, file=(f"a.{ext}", io.BytesIO(audio), mime),
+                                               response_format="json", **kw, **extra)
+        return (r.text or "").strip()
+
+    prompt = prev[-300:]  # previous line helps with names and context
+    text = run(prompt)
+    # over music or silence the model tends to echo the prompt back; check once without it
+    if prompt and _norm(text) and _norm(text) in _norm(prompt):
+        text = run("")  # real speech survives this; an echo usually comes back empty
+    return text
+
+
+def _norm(s: str) -> str:
+    return "".join(ch for ch in s.lower() if ch.isalnum())
 
 
 SYSTEM = """당신은 한국인 학습자를 돕는 외국어 선생님입니다. 학습자는 넷플릭스·유튜브 영상을 보며 일본어, 중국어, 영어, 이탈리아어 등을 공부합니다.

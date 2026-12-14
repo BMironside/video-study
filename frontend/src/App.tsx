@@ -24,6 +24,12 @@ function Root() {
     window.addEventListener('vs-logged-out', out)
     return () => window.removeEventListener('vs-logged-out', out)
   }, [])
+  // logged in: the page itself never scrolls; only the transcript / list boxes inside it do
+  const shell = !!user && path !== '/verify' && path !== '/reset'
+  useEffect(() => {
+    document.documentElement.classList.toggle('shell', shell)
+    if (shell) window.scrollTo(0, 0)
+  }, [shell])
 
   // links from the mails work whether or not someone is logged in
   if (path === '/verify') return <Verify onLogin={setUser} />
