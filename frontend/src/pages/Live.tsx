@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { api, type Explanation } from '../api'
 import Card from '../Card'
 import { playClips, sayText, setRate, usePlaying, useRate } from '../audio'
+import { LEVELS, loadLevels } from '../levels'
 import TextSize from '../TextSize'
 import { useScale } from '../fontScale'
 
@@ -13,14 +14,6 @@ const MIME = 'audio/webm;codecs=opus'
 const THR = 0.012, END_SILENCE = 650, MIN_SPEECH = 400, MAX_LEN = 12000
 const JUNK = /^(ご視聴ありがとうございました。?|ありがとうございました。?|Thank you\.?|Thanks for watching!?|字幕.*|请不吝点赞.*|\[.*\]|\(.*\)|♪+|\.+)$/i
 const LANGS: [string, string][] = [['auto', '자동 감지'], ['ja', '일본어'], ['zh', '중국어'], ['en', '영어'], ['it', '이탈리아어'], ['es', '스페인어'], ['fr', '프랑스어'], ['de', '독일어'], ['ko', '한국어']]
-// learner level per language, sent with each explain request so the AI skips what the learner already knows
-const CEFR: [string, string][] = [['A1', 'A1 입문'], ['A2', 'A2 초급'], ['B1', 'B1 중급'], ['B2', 'B2 중상급'], ['C1', 'C1 고급'], ['C2', 'C2 원어민급']]
-const LEVELS: Record<string, [string, string][]> = {
-  zh: [['HSK1', 'HSK1 입문'], ['HSK2', 'HSK2 초급'], ['HSK3', 'HSK3 초중급'], ['HSK4', 'HSK4 중급'], ['HSK5', 'HSK5 중상급'], ['HSK6', 'HSK6 고급']],
-  ja: [['N5', 'N5 입문'], ['N4', 'N4 초급'], ['N3', 'N3 중급'], ['N2', 'N2 중상급'], ['N1', 'N1 고급']],
-  en: CEFR, it: CEFR, es: CEFR, fr: CEFR, de: CEFR,
-}
-const loadLevels = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem('vs-levels') || '{}') } catch { return {} } }
 
 type Line = { id: number; at: string; text: string; state: 'wait' | 'ok' | 'err'; marked: boolean }
 type Note = { req: number; afterId: number; lineIds: number[]; state: 'wait' | 'done' | 'err'; error?: string; ex?: Explanation }

@@ -72,6 +72,17 @@ class EmailToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class TalkUsage(Base):
+    """One 대화 연습 session, for the daily time limit."""
+    __tablename__ = "talk_usage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    seconds: Mapped[int] = mapped_column(Integer, default=0)
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)
     # small migration for databases created before email_verified existed

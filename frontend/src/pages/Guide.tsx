@@ -90,6 +90,17 @@ export default function Guide({ loggedIn }: { loggedIn: boolean }) {
         </section>
 
         <section>
+          <h2><span className="n">6</span> 🎙 대화 연습</h2>
+          <ol>
+            <li>위쪽 메뉴의 <b>"대화 연습"</b>에서 AI, 언어, 수준, 상황(자유 대화, 복습 퀴즈, 듣기 문제, 역할극)을 고르세요.</li>
+            <li><b>"참고할 학습 내용"</b>을 고르면 영상으로 공부한 단어·문법을 AI가 대화에 섞어 써요.</li>
+            <li><b>"대화 시작"</b>을 누르고 마이크를 허락하면 AI가 먼저 말을 걸어요. 그냥 말로 대답하면 돼요. AI가 말하는 중에 끼어들어도 돼요.</li>
+            <li>다 하면 <b>"대화 끝내고 정리하기"</b>. 내가 한 말 중 고칠 표현, 새 표현, 총평이 학습 기록과 노트에 저장돼요.</li>
+          </ol>
+          <p className="tip">🎧 이어폰을 쓰면 AI 목소리가 마이크로 다시 들어가지 않아 훨씬 잘 돼요. 하루 사용 시간은 1인당 30분이에요.</p>
+        </section>
+
+        <section>
           <h2>잘 안 될 때</h2>
           <dl className="faq">
             <dt>소리 막대가 안 움직여요</dt>

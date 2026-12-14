@@ -18,8 +18,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, Response, Uploa
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from . import ai, auth, config, mailer
-from .db import Clip, EmailToken, Explanation, LoginSession, SessionLocal, User, init_db, now
+from . import ai, auth, config, mailer, talk
+from .db import Clip, EmailToken, Explanation, LoginSession, SessionLocal, TalkUsage, User, init_db, now
 
 app = FastAPI(title="video-study")
 init_db()
@@ -382,3 +382,117 @@ def tts(body: TtsIn, user: User = auth.CurrentUser):
         return Response(ai.tts(text), media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
     except Exception as e:
         raise HTTPException(502, f"음성 만들기 실패: {str(e)[:200]}")
+
+
+# ---------- 대화 연습 ----------
+def _today_start_utc():
+    from zoneinfo import ZoneInfo
+    kst = ZoneInfo("Asia/Seoul")
+    from datetime import datetime as _dt
+    d = _dt.now(kst).replace(hour=0, minute=0, second=0, microsecond=0)
+    return d.astimezone(timezone.utc)
+
+
+def _used_today(db, user: User) -> int:
+    """Seconds used today; a session that never reported its end counts up to the session cap."""
+    total = 0
+    t_now = now()
+    for u in db.scalars(select(TalkUsage).where(TalkUsage.user_id == user.id, TalkUsage.started_at >= _today_start_utc())):
+        if u.ended_at:
+            total += u.seconds
+        else:
+            st = u.started_at if u.started_at.tzinfo else u.started_at.replace(tzinfo=timezone.utc)
+            total += min(int((t_now - st).total_seconds()), config.TALK_SESSION_MIN * 60)
+    return total
+
+
+def _left(db, user: User) -> int:
+    if config.TALK_DAILY_MIN <= 0:
+        return config.TALK_SESSION_MIN * 60
+    return max(0, config.TALK_DAILY_MIN * 60 - _used_today(db, user))
+
+
+@app.get("/api/talk/status")
+def talk_status(user: User = auth.CurrentUser):
+    with SessionLocal() as db:
+        return {"daily_min": config.TALK_DAILY_MIN, "left_sec": _left(db, user), "session_min": config.TALK_SESSION_MIN,
+                "gemini": bool(config.GEMINI_API_KEY), "openai": bool(config.OPENAI_API_KEY)}
+
+
+class TalkStart(BaseModel):
+    provider: str = "gemini"
+    lang: str = "en"
+    level: str = ""
+    scene: str = "free"
+    custom: str = ""
+    material: str = "none"  # none | recent | notebook
+
+
+@app.post("/api/talk/start")
+def talk_start(b: TalkStart, user: User = auth.CurrentUser):
+    if b.provider not in talk.PROVIDERS:
+        raise HTTPException(400, "AI 종류가 맞지 않아요")
+    if b.lang not in talk.LANG_NAMES:
+        raise HTTPException(400, "언어가 맞지 않아요")
+    level = b.level if b.level in ai.LEVELS.get(b.lang, ()) else ""
+    kind, model_fn = talk.PROVIDERS[b.provider]
+    with SessionLocal() as db:
+        left = _left(db, user)
+        if left < 30:
+            raise HTTPException(429, f"오늘 대화 연습 시간({config.TALK_DAILY_MIN}분)을 다 썼어요. 내일 다시 해 주세요.")
+        material = ""
+        if b.material in ("recent", "notebook"):
+            n = 5 if b.material == "recent" else 40
+            rows = db.scalars(select(Explanation.data).where(Explanation.user_id == user.id, Explanation.lang == b.lang)
+                              .order_by(Explanation.id.desc()).limit(n)).all()
+            material = talk.material_from([r or {} for r in rows], b.lang)
+        instr = talk.instructions(b.lang, level, b.scene, b.custom.strip()[:300], material)
+        seconds = min(left, config.TALK_SESSION_MIN * 60)
+        try:
+            conn = talk.mint(kind, model_fn(), b.lang, instr, seconds)
+        except Exception as e:
+            raise HTTPException(502, f"대화 연결 준비 실패: {str(e)[:200]}")
+        u = TalkUsage(user_id=user.id, provider=b.provider)
+        db.add(u)
+        db.commit()
+        return {**conn, "usage_id": u.id, "seconds": seconds, "has_material": bool(material)}
+
+
+class TalkLine(BaseModel):
+    role: str
+    text: str
+
+
+class TalkEnd(BaseModel):
+    seconds: int = 0
+    lang: str = "en"
+    level: str = ""
+    transcript: list[TalkLine] = []
+
+
+@app.post("/api/talk/{usage_id}/end")
+async def talk_end(usage_id: int, b: TalkEnd, user: User = auth.CurrentUser):
+    with SessionLocal() as db:
+        u = db.get(TalkUsage, usage_id)
+        if not u or u.user_id != user.id:
+            raise HTTPException(404, "대화를 찾을 수 없어요")
+        if not u.ended_at:
+            u.ended_at = now()
+            u.seconds = max(0, min(b.seconds, config.TALK_SESSION_MIN * 60 + 60))
+            db.commit()
+    lines = [{"role": "user" if t.role == "user" else "ai", "text": t.text.strip()[:1000]} for t in b.transcript if t.text.strip()][:300]
+    if not any(t["role"] == "user" for t in lines):
+        return {"saved": False}
+    try:
+        from starlette.concurrency import run_in_threadpool
+        d = await run_in_threadpool(talk.summarize, b.lang, b.level, lines)
+    except Exception as e:
+        raise HTTPException(502, f"대화 정리 실패: {str(e)[:200]}")
+    d["title"] = "🎙 " + d.get("title", "대화 연습")
+    with SessionLocal() as db:
+        e = Explanation(user_id=user.id, lang=d.get("lang") or b.lang, title=d["title"][:200],
+                        source={"kind": "talk", "transcript": lines}, data=d, search_text=_search_text(d))
+        db.add(e)
+        db.commit()
+        db.refresh(e)
+        return {"saved": True, **_out(e)}

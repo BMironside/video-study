@@ -48,3 +48,12 @@ BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 ALLOWED_EMAILS = {e.strip().lower() for e in os.getenv("ALLOWED_EMAILS", "").split(",") if e.strip()}
 VERIFY_HOURS = 24
 RESET_MINUTES = 30
+
+# 대화 연습 (realtime voice). GEMINI_API_KEY from Google AI Studio.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_LIVE_MODEL = os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live")
+GEMINI_TOKEN_API = os.getenv("GEMINI_TOKEN_API", "v1alpha")  # API version used for ephemeral tokens and the constrained socket
+OPENAI_REALTIME_MINI = os.getenv("OPENAI_REALTIME_MINI", "gpt-realtime-2.1-mini")
+OPENAI_REALTIME_FULL = os.getenv("OPENAI_REALTIME_FULL", "gpt-realtime-2.1")
+TALK_DAILY_MIN = int(os.getenv("TALK_DAILY_MIN", "30"))  # per user per day (Korean time); 0 = no limit
+TALK_SESSION_MIN = 15  # one conversation (Gemini audio sessions end at 15 min)

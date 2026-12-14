@@ -6,6 +6,7 @@ import History from './pages/History'
 import Notebook from './pages/Notebook'
 import { Forgot, Login, Reset, Signup, Verify } from './pages/Auth'
 import Guide from './pages/Guide'
+import Talk from './pages/Talk'
 
 export default function App() {
   return (
@@ -52,6 +53,7 @@ function Root() {
         <NavLink to="/" end>받아쓰기</NavLink>
         <NavLink to="/history">학습 기록</NavLink>
         <NavLink to="/notebook">단어·문법 노트</NavLink>
+        <NavLink to="/talk">🎙 대화 연습</NavLink>
         <NavLink to="/guide">사용법</NavLink>
         <span className="sp" />
         <NameButton user={user} onChange={setUser} />
@@ -94,6 +96,7 @@ function Pages() {
         <Route path="/" element={null} />
         <Route path="/history" element={<History />} />
         <Route path="/notebook" element={<Notebook />} />
+        <Route path="/talk" element={<Talk />} />
         <Route path="/guide" element={<Guide loggedIn />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

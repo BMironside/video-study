@@ -29,6 +29,10 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
+export type TalkStatus = { daily_min: number; left_sec: number; session_min: number; gemini: boolean; openai: boolean }
+export type TalkStartReq = { provider: string; lang: string; level: string; scene: string; custom: string; material: string }
+export type TalkLine = { role: 'user' | 'ai'; text: string }
+
 export const api = {
   me: () => req<User>('/auth/me'),
   rename: (name: string) => req<User>('/auth/me', { ...json({ name }), method: 'PATCH' }),
@@ -63,6 +67,10 @@ export const api = {
   historyDelete: (id: number) => req(`/history/${id}`, { method: 'DELETE' }),
   clip: (id: number) => req<Blob>(`/clips/${id}`),
   notebook: (lang: string) => req<{ vocab: NoteVocab[]; grammar: NoteGrammar[] }>('/notebook' + (lang ? `?lang=${lang}` : '')),
+  talkStatus: () => req<TalkStatus>('/talk/status'),
+  talkStart: (b: TalkStartReq) => req<import('./talkClient').Conn>('/talk/start', json(b)),
+  talkEnd: (id: number, b: { seconds: number; lang: string; level: string; transcript: TalkLine[] }) =>
+    req<({ saved: false } | ({ saved: true } & Explanation))>(`/talk/${id}/end`, json(b)),
   tts: (text: string) => req<Blob>('/tts', json({ text })),
 }
 
