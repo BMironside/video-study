@@ -1,5 +1,6 @@
 """OpenAI calls: transcription, Korean explanation (structured JSON), and text-to-speech."""
 import io
+import re
 import json
 from collections import OrderedDict
 
@@ -30,7 +31,20 @@ def transcribe(audio: bytes, mime: str, lang: str, prev: str = "") -> str:
     # over music or silence the model tends to echo the prompt back; check once without it
     if prompt and _norm(text) and _norm(text) in _norm(prompt):
         text = run("")  # real speech survives this; an echo usually comes back empty
-    return text
+    return to_simplified(text) if lang == "zh" or (lang not in LANGS and _looks_chinese(text)) else text
+
+
+_KANA = re.compile(r"[\u3040-\u30ff\uac00-\ud7af]")  # kana or hangul: not Chinese
+_HAN = re.compile(r"[\u4e00-\u9fff]")
+
+
+def _looks_chinese(s: str) -> bool:
+    return bool(_HAN.search(s)) and not _KANA.search(s)
+
+
+def to_simplified(s: str) -> str:
+    import zhconv
+    return zhconv.convert(s, "zh-cn")
 
 
 def _norm(s: str) -> str:

@@ -13,7 +13,7 @@ const SCENES: [string, string][] = [
   ['free', '자유 대화'], ['review', '내 학습 내용 복습 퀴즈'], ['listening', '듣기 문제'],
   ['restaurant', '역할극: 식당'], ['travel', '역할극: 여행'], ['shopping', '역할극: 쇼핑'], ['work', '역할극: 회사'], ['doctor', '역할극: 병원·약국'],
 ]
-const PROVIDERS: [string, string][] = [['gemini', 'Gemini Live (추천·저렴)'], ['openai-mini', 'OpenAI 실시간 mini'], ['openai', 'OpenAI 실시간 기본 (비쌈)']]
+const PROVIDERS: [string, string][] = [['gemini', 'Gemini Live (추천·저렴)'], ['openai-mini', 'OpenAI 실시간 mini']]
 const MATERIALS: [string, string][] = [['recent', '최근 학습 기록 5개'], ['notebook', '노트 전체 (최근 40개 기록)'], ['none', '쓰지 않음']]
 
 type Bubble = { id: string; role: 'user' | 'ai'; text: string }
@@ -25,7 +25,10 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 export default function Talk() {
   const scale = useScale()
   const [st, setSt] = useState<TalkStatus | null>(null)
-  const [form, setForm] = useState(() => load('vs-talk', { provider: 'gemini', lang: 'en', scene: 'free', custom: '', material: 'recent' }))
+  const [form, setForm] = useState(() => {
+    const f = load('vs-talk', { provider: 'gemini', lang: 'en', scene: 'free', custom: '', material: 'recent' })
+    return PROVIDERS.some(([v]) => v === f.provider) ? f : { ...f, provider: 'gemini' }
+  })
   const [levels, setLevels] = useState(loadLevels)
   const [phase, setPhase] = useState<Phase>('setup')
   const [voice, setVoice] = useState('')

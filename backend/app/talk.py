@@ -30,7 +30,7 @@ SCENES = {
 PROVIDERS = {
     "gemini": ("gemini", lambda: config.GEMINI_LIVE_MODEL),
     "openai-mini": ("openai", lambda: config.OPENAI_REALTIME_MINI),
-    "openai": ("openai", lambda: config.OPENAI_REALTIME_FULL),
+    # the full gpt-realtime model was removed (3-5x the cost); add it back here and in Talk.tsx if Gemini disappoints
 }
 
 
